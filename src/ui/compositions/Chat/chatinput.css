@@ -1,0 +1,99 @@
+/* Chat Input Container */
+.chat-input {
+  /* Layout */
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-size-space-600); /* 24px */
+  
+  /* Box model */
+  width: 400px;
+  padding: var(--sds-size-space-400); /* 16px */
+  
+  /* Visual */
+  background: var(--sds-color-background-default-default); /* #FFFFFF */
+  border: var(--sds-size-stroke-border) solid var(--sds-color-border-default-default); /* 1px solid #D9D9D9 */
+  border-radius: var(--sds-size-radius-400); /* 16px */
+}
+
+/* Textarea */
+.chat-input-textarea {
+  /* Reset */
+  border: none;
+  outline: none;
+  resize: none;
+  
+  /* Box model */
+  padding: 0;
+  margin: 0;
+  min-height: 22px; /* Single line height */
+  
+  /* Typography */
+  font: var(--sds-font-body-base); /* 16px, 400 weight, Inter */
+  line-height: 1.4em;
+  color: var(--sds-color-text-default-default); /* #1E1E1E */
+  
+  /* Background */
+  background: transparent;
+}
+
+.chat-input-textarea::placeholder {
+  color: var(--sds-color-text-default-tertiary); /* #B3B3B3 */
+}
+
+.chat-input-textarea:focus {
+  outline: none;
+}
+
+/* Action Bar */
+.chat-input-actions {
+  /* Flex container properties handled by Flex component */
+}
+
+.chat-input-actions-left {
+  /* Flex container properties handled by Flex component */
+}
+
+/* Icon Button Overrides for Chat Input */
+.chat-input .icon-button {
+  /* Size: Small */
+  --button-padding-x: var(--sds-size-space-200); /* 8px */
+  --button-padding-y: var(--sds-size-space-200); /* 8px */
+  --button-border-radius: var(--sds-size-radius-full); /* Fully rounded (32px) */
+  
+  /* Icon size */
+  --icon-size: 20px;
+}
+
+/* Subtle variant icon buttons (left group) */
+.chat-input-actions-left .icon-button {
+  /* Subtle variant styling is handled by IconButton component */
+  /* Icons should be white fill */
+  --svg-stroke-color: var(--sds-color-icon-default-default);
+}
+
+/* Primary variant submit button (right) */
+.chat-input-actions > .icon-button {
+  /* Primary variant styling is handled by IconButton component */
+}
+
+/* Submit button disabled state */
+.chat-input-actions > .icon-button[data-disabled] {
+  /* Disabled state */
+  --button-background-color: var(--sds-color-background-disabled-default); /* #D9D9D9 */
+  --button-border-color: var(--sds-color-border-disabled-default); /* #B3B3B3 */
+  --svg-stroke-color: var(--sds-color-icon-disabled-default); /* #B3B3B3 */
+}
+
+/* Submit button enabled state (primary) */
+.chat-input-actions > .icon-button:not([data-disabled]) {
+  /* Active/enabled state */
+  --button-background-color: var(--sds-color-background-brand-default); /* #2C2C2C */
+  --button-border-color: var(--sds-color-border-brand-default); /* #2C2C2C */
+  --svg-stroke-color: var(--sds-color-icon-brand-on-brand); /* #F5F5F5 */
+}
+
+/* Arrow icon specific sizing */
+.chat-input-actions > .icon-button svg {
+  width: 11.67px;
+  height: 11.67px;
+}
