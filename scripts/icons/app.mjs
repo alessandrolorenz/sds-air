@@ -1,17 +1,62 @@
 import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import config from "../scripts.config.mjs";
 
-// run with node --env-file=.env app.mjs
+// Structured logging with timestamps
+const log = {
+  info: (msg) => console.log(`[${new Date().toISOString()}] ℹ️  ${msg}`),
+  warn: (msg) => console.warn(`[${new Date().toISOString()}] ⚠️  ${msg}`),
+  error: (msg) => console.error(`[${new Date().toISOString()}] ❌ ${msg}`),
+  done: (msg) => console.log(`[${new Date().toISOString()}] ✅ ${msg}`),
+};
+
+// Get current directory for path resolution
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Import configuration from scripts.config.mjs
+const {
+  iconVariantName: ICON_VARIANT_NAME,
+  rootTraverseIds: ROOT_TRAVERSE_IDS,
+  indexOutputPath,
+  codeConnectOutputPath,
+  componentOutputDir,
+  componentImport: COMPONENT_IMPORT,
+  figmaUrlConstant: FIGMA_URL_CONSTANT,
+  sizeEnum: ICON_SIZE_ENUM,
+  s3WaitMs,
+} = config.icons;
+
+// Resolve output paths to absolute paths
+const INDEX_OUTPUT_PATH = path.resolve(__dirname, indexOutputPath);
+const CODE_CONNECT_OUTPUT_PATH = path.resolve(__dirname, codeConnectOutputPath);
+const COMPONENT_OUTPUT_DIR = path.resolve(__dirname, componentOutputDir);
+
+// Environment variables
 const TOKEN = process.env.FIGMA_ACCESS_TOKEN;
 const FILE_KEY = process.env.FIGMA_FILE_KEY;
+const SKIP_REST_API = process.argv.includes("--skip-rest-api");
+
+// S3 wait time - can be overridden by environment variable
+const S3_WAIT_MS = parseInt(process.env.ICON_S3_WAIT_MS || String(s3WaitMs));
+
+// Figma API endpoints
 const URL_BASE = "https://api.figma.com/v1/files";
 const URL_BASE_IMAGES = "https://api.figma.com/v1/images";
-// The name of the variant for each icon you want to export.
-// If you dont have variants, you'll need to modify this script.
-const ICON_VARIANT_NAME = "Size=16";
-// The node ids from root to icon component parent.
-const ROOT_TRAVERSE_IDS = ["7809:18809", "522:12152"]; // Page ID > Section ID
-// Skipping REST API allows you to run this script using ./icons.json, icons-index.txt, and Icons.figma.txt in their current state.
-const SKIP_REST_API = process.argv.includes("--skip-rest-api");
+
+// Input validation
+if (!SKIP_REST_API) {
+  if (!TOKEN) {
+    log.error("FIGMA_ACCESS_TOKEN environment variable is not set.");
+    log.error("Copy .env-rename to .env and fill in your values.");
+    process.exit(1);
+  }
+  if (!FILE_KEY) {
+    log.error("FIGMA_FILE_KEY environment variable is not set.");
+    log.error("Copy .env-rename to .env and fill in your values.");
+    process.exit(1);
+  }
+}
 
 /**
  * Get icon data from Figma and write data to disk (unless skipping REST API)
@@ -41,22 +86,32 @@ async function go() {
 
   // Parse the JSON icon component data
   const json = JSON.parse(fs.readFileSync("./icons.json"));
+  
+  // Ensure output directories exist
+  fs.mkdirSync(path.dirname(INDEX_OUTPUT_PATH), { recursive: true });
+  fs.mkdirSync(path.dirname(CODE_CONNECT_OUTPUT_PATH), { recursive: true });
+  fs.mkdirSync(COMPONENT_OUTPUT_DIR, { recursive: true });
+  
   // Copy the index file over to the src and change extension to TypeScript.
-  fs.copyFileSync("./icons-index.txt", "../../src/ui/icons/index.ts");
+  fs.copyFileSync("./icons-index.txt", INDEX_OUTPUT_PATH);
+  log.info(`Wrote icon index to ${INDEX_OUTPUT_PATH}`);
+  
   // Loading up the Figma file with the imports already written to it
   const figmaStarter = fs.readFileSync("./Icons.figma.txt");
   // Writing the official Code Connect Figma doc with the Code Connect from the JSON data appended to it.
   fs.writeFileSync(
-    "../../src/figma/icons/Icons.figma.tsx",
+    CODE_CONNECT_OUTPUT_PATH,
     `${figmaStarter}\n${json.map((a) => a[2]).join("\n")}`,
   );
+  log.info(`Wrote Code Connect file to ${CODE_CONNECT_OUTPUT_PATH}`);
+  
   // Writing each Icon React component file to disk. Additive only, does not delete old icons.
   await Promise.all(
     json.map(
       ([fileName, fileContents]) =>
         new Promise((resolve, reject) => {
           fs.writeFile(
-            `../../src/ui/icons/${fileName}.tsx`,
+            path.join(COMPONENT_OUTPUT_DIR, `${fileName}.tsx`),
             fileContents,
             (err) => (err ? reject(err) : resolve()),
           );
@@ -64,7 +119,7 @@ async function go() {
     ),
   );
 
-  console.log("DONE!");
+  log.done(`Icon generation complete! Generated ${json.length} icon components.`);
 }
 
 go();
@@ -151,9 +206,9 @@ async function fileRESTResponseToIconComponentsJSON(response) {
   const { images } = await getSVGImages(nodeIds);
 
   // Waiting a bit for the images to exist on S3. Rarely, it can take a second.
-  console.log("Sleeping for ten seconds to wait for images to exist...");
-  await new Promise((resolve) => setTimeout(resolve, 10000));
-  console.log("Proceeding....");
+  log.info(`Waiting ${S3_WAIT_MS}ms for Figma SVG exports to become available on S3...`);
+  await new Promise((resolve) => setTimeout(resolve, S3_WAIT_MS));
+  log.info("Proceeding with SVG downloads...");
 
   // We ultimately write three files to disk. Our result holds the data.
   const result = [];
@@ -167,24 +222,22 @@ async function fileRESTResponseToIconComponentsJSON(response) {
         await processNodeId(nodeId);
       } catch (e) {
         fails.push(nodeId);
-        console.log("Failed once:", nodeId);
+        log.warn(`Failed to fetch SVG for node ${nodeId}, will retry`);
       }
     }),
   );
-  console.log(`Retrying ${fails.length} failure(s)...`);
+  if (fails.length > 0) {
+    log.warn(`Retrying ${fails.length} failed SVG download(s)...`);
+  }
   // Second attempt for failed attempts.
   await Promise.all(
     fails.map(async (nodeId) => {
       try {
         await processNodeId(nodeId);
       } catch (e) {
-        console.error(e);
-        console.log(
-          "Failed again:",
-          nodeId,
-          images[nodeId],
-          ...idsToNameAndComponentSetId[nodeId],
-        );
+        log.error(`Failed again for node ${nodeId}: ${e.message}`);
+        log.error(`  URL: ${images[nodeId]}`);
+        log.error(`  Component: ${idsToNameAndComponentSetId[nodeId].join(", ")}`);
       }
     }),
   );
@@ -203,7 +256,7 @@ async function fileRESTResponseToIconComponentsJSON(response) {
     const figmaString = [];
     // Building out an svg React component string...
     const svgString = [
-      'import { IconProps, Icon } from "primitives";',
+      COMPONENT_IMPORT,
       `export const ${name} = (props: IconProps) => (`,
     ];
     // Clean the raw SVG response up (SVG children only, <svg> tag handled by wrapping Icon component)
@@ -221,8 +274,12 @@ async function fileRESTResponseToIconComponentsJSON(response) {
     svgString.push(`  <Icon {...props}>${cleanSvg}</Icon>`);
     svgString.push(");");
     // Code Connect doc code
+    // Build size enum string from config
+    const sizeEnumStr = Object.entries(ICON_SIZE_ENUM)
+      .map(([k, v]) => `"${k}": "${v}"`)
+      .join(", ");
     figmaString.push(
-      `figma.connect(${name}, "<FIGMA_ICONS_BASE>?node-id=${componentSetId}", { props: { size: figma.enum("Size", { "20": "20", "24": "24", "32": "32", "40": "40", "48": "48" }) }, example: ({ size }) => <${name} size={size} /> });`,
+      `figma.connect(${name}, "${FIGMA_URL_CONSTANT}?node-id=${componentSetId}", { props: { size: figma.enum("Size", { ${sizeEnumStr} }) }, example: ({ size }) => <${name} size={size} /> });`,
     );
     // Add the strings for this component into our result.
     result.push([name, svgString.join("\n"), figmaString.join("\n")]);

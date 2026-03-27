@@ -1,81 +1,53 @@
 import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import {
   getFileStyles,
   getFileVariables,
   KEY_PREFIX_COLLECTION,
 } from "./fromFigma.mjs";
+import config from "../scripts.config.mjs";
 
+// Structured logging with timestamps
+const log = {
+  info: (msg) => console.log(`[${new Date().toISOString()}] ℹ️  ${msg}`),
+  warn: (msg) => console.warn(`[${new Date().toISOString()}] ⚠️  ${msg}`),
+  error: (msg) => console.error(`[${new Date().toISOString()}] ❌ ${msg}`),
+  done: (msg) => console.log(`[${new Date().toISOString()}] ✅ ${msg}`),
+};
+
+// Get current directory for path resolution
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Import configuration from scripts.config.mjs
+const {
+  outputDir,
+  tokenNamespace: NAMESPACE,
+  cssTokenPrefix: TOKEN_PREFIX,
+  convertToRem: CONVERT_TO_REM,
+  collections: COLLECTION_DATA,
+} = config.tokens;
+
+// Resolve output directory to absolute path
+const WRITE_DIR = path.resolve(__dirname, outputDir);
+
+// Environment variables
 const FILE_KEY = process.env.FIGMA_FILE_KEY;
 const SKIP_REST_API = process.argv.includes("--skip-rest-api");
-const WRITE_DIR = "../../src";
 
-const CONVERT_TO_REM = true;
-// Extension namespace for the w3c token file
-const NAMESPACE = "com.figma.sds";
-// Prefix for CSS custom properties
-const TOKEN_PREFIX = "sds-";
-
-// The data object. Each item in here represents a collection.
-// `[collection].definitions` will contain all the token data
-// You should ensure these names match those in your Figma variables data.
-// Collection names are lowercased and underscored and stripped of non alphanumeric characters.
-const COLLECTION_DATA = {
-  color_primitives: {
-    settings: { prefix: "color" },
-  },
-  color: {
-    settings: {
-      prefix: "color",
-      // Light mode names from Figma in lower underscore case. First is default light mode.
-      colorSchemes: ["sds_light"],
-      // Dark mode names from Figma in lower underscore case. First is default dark mode.
-      colorSchemesDark: ["sds_dark"],
-      // Strings to strip from mode names above when transforming to theme class names. (Only applicable when more than one per mode)
-      colorSchemeLightRemove: "_light",
-      colorSchemeDarkRemove: "_dark",
-      // Strings to find and replace in CSS values
-      replacements: {
-        color_primitives: "color",
-      },
-    },
-  },
-  size: {
-    settings: {
-      prefix: "size",
-      convertPixelToRem: true,
-      replacements: {
-        [`${KEY_PREFIX_COLLECTION}responsive`]: "responsive",
-      },
-    },
-  },
-  typography_primitives: {
-    settings: {
-      prefix: "typography",
-      convertPixelToRem: true,
-      replacements: {
-        [`${KEY_PREFIX_COLLECTION}responsive`]: "responsive",
-        "Extra Bold Italic": "800 italic",
-        "Semi Bold Italic": "600 italic",
-        "Medium Italic": "500 italic",
-        "Regular Italic": "400 italic",
-        "Extra Light Italic": "200 italic",
-        "Light Italic": "300 italic",
-        "Black Italic": "900 italic",
-        "Bold Italic": "700 italic",
-        "Thin Italic": "100 italic",
-      },
-    },
-  },
-  typography: {
-    settings: {
-      prefix: "typography",
-      convertPixelToRem: true,
-      replacements: {
-        typography_primitives: "typography",
-      },
-    },
-  },
-};
+// Input validation
+if (!SKIP_REST_API) {
+  if (!process.env.FIGMA_ACCESS_TOKEN) {
+    log.error("FIGMA_ACCESS_TOKEN environment variable is not set.");
+    log.error("Copy .env-rename to .env and fill in your values.");
+    process.exit(1);
+  }
+  if (!FILE_KEY) {
+    log.error("FIGMA_FILE_KEY environment variable is not set.");
+    log.error("Copy .env-rename to .env and fill in your values.");
+    process.exit(1);
+  }
+}
 
 initialize();
 
@@ -94,7 +66,7 @@ async function initialize() {
     JSON.parse(fs.readFileSync("./tokens.json")),
   );
   // An object to lookup variables in when processing styles.
-  console.log(processed.color.definitions.sds_light);
+  log.info("Processing color definitions...");
   const variableLookups = Object.keys(processed)
     .flatMap((key) => Object.values(processed[key].definitions)[0])
     .reduce((into, item) => {
@@ -113,7 +85,7 @@ async function initialize() {
     `${WRITE_DIR}/theme.css`,
     [...themeCSS, ...stylesCSS].join("\n"),
   );
-  console.log("Done!");
+  log.done("Token processing complete! Generated theme.css");
 }
 
 /**

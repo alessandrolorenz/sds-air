@@ -11,11 +11,11 @@
     "storybook": "storybook dev -p 6006 --no-open",
     "storybook:build": "storybook build --output-dir dist/storybook",
     "build": "npm run app:build; npm run storybook:build",
-    "script:dev-resources": "cd scripts/dev-resources; node --env-file=../../.env app.mjs; cd -;",
-    "script:icons": "cd scripts/icons; node --env-file=../../.env app.mjs --skip-rest-api; cd -;",
-    "script:icons:rest": "cd scripts/icons; node --env-file=../../.env app.mjs; cd -;",
-    "script:tokens": "cd scripts/tokens; node --env-file=../../.env app.mjs --skip-rest-api; cd -;",
-    "script:tokens:rest": "cd scripts/tokens; node --env-file=../../.env app.mjs; cd -;"
+    "script:dev-resources": "node --env-file=.env scripts/dev-resources/app.mjs",
+    "script:icons": "node --env-file=.env scripts/icons/app.mjs --skip-rest-api",
+    "script:icons:rest": "node --env-file=.env scripts/icons/app.mjs",
+    "script:tokens": "node --env-file=.env scripts/tokens/app.mjs --skip-rest-api",
+    "script:tokens:rest": "node --env-file=.env scripts/tokens/app.mjs"
   },
   "prettier": {
     "plugins": [

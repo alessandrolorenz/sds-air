@@ -1,5 +1,7 @@
 const KEY_PREFIX_COLLECTION = `@`;
-const NAMESPACE = "org.sds";
+// IMPORTANT: Must match tokens.tokenNamespace in scripts/scripts.config.mjs
+// This ensures plugin-generated tokens.json is compatible with scripts/tokens/app.mjs
+const NAMESPACE = "com.figma.sds";
 
 exportToJSON();
 

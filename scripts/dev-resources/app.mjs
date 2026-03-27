@@ -1,15 +1,39 @@
-import * as figmaJSON from "../../figma.config.json" with { type: "json" };
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import { devResources } from "./devResources.mjs";
+import config from "../scripts.config.mjs";
 
-// run with node --env-file=.env app.mjs
+// Get current directory for path resolution
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Load figma.config.json using path.resolve for robustness
+const figmaJSON = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, "../../figma.config.json"), "utf-8")
+);
+
+// Environment variables
 const TOKEN = process.env.FIGMA_ACCESS_TOKEN;
 const FILE_KEY = process.env.FIGMA_FILE_KEY;
+
+// Figma API endpoints
 const URL_BASE = "https://api.figma.com/v1/files";
 const DEV_RESOURCES_URL_BASE = "https://api.figma.com/v1/dev_resources";
-// To avoid rate limiting, how many to delete at a time (new urls replace old ones)
-const BATCH_DELETE_SIZE = 10;
-// To avoid rate limiting, how long to wait between batch cycles (in ms).
-const BATCH_SLEEP_MS = 2000;
+
+// Import batch configuration from scripts.config.mjs
+const { batchDeleteSize: BATCH_DELETE_SIZE, batchSleepMs: BATCH_SLEEP_MS } = config.devResources;
+
+// Input validation
+if (!TOKEN) {
+  console.error("ERROR: FIGMA_ACCESS_TOKEN environment variable is not set.");
+  console.error("Copy .env-rename to .env and fill in your values.");
+  process.exit(1);
+}
+if (!FILE_KEY) {
+  console.error("ERROR: FIGMA_FILE_KEY environment variable is not set.");
+  console.error("Copy .env-rename to .env and fill in your values.");
+  process.exit(1);
+}
 
 /**
  * Grabbing component urls from the existing Code Connect configuration to get the component node ids.
@@ -17,7 +41,7 @@ const BATCH_SLEEP_MS = 2000;
  * If this becomes untrue, we can store the node ids differently.
  * This approach reuses the existing configuration to reduce complexity.
  */
-const figmaUrls = figmaJSON.default.codeConnect.documentUrlSubstitutions;
+const figmaUrls = figmaJSON.codeConnect.documentUrlSubstitutions;
 
 /**
  * Creating a map of constant keys to node ids. Node ids are being parsed from urls in figma.config.json
