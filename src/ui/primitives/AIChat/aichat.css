@@ -1,0 +1,168 @@
+/* ============================================================
+   AIChat — AI conversation components
+   Figma: AI → Conversation (node 4317:10976)
+
+   Components:
+     .ai-conversation          — root container
+     .ai-conversation-block    — user-message group (right-aligned)
+     .ai-user-message          — user bubble
+     .ai-chat-response         — AI response row (icon + text)
+     .ai-code-block            — code block with line-number gutter
+   ============================================================ */
+
+/* ── AIConversation ─────────────────────────────────────────────────────── */
+
+/* Root conversation container.
+   Figma: layout_394469 — column, gap: 24px, width: 804px */
+.ai-conversation {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-size-space-600); /* 24px */
+  width: 100%;
+  max-width: 804px;
+}
+
+/* ── AIConversationBlock ────────────────────────────────────────────────── */
+
+/* Groups user messages and right-aligns them.
+   Figma: layout_TFRXMJ — column, align-items: flex-end, fill, gap: 10px */
+.ai-conversation-block {
+  align-items: flex-end;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-size-space-200); /* 10px → closest token: 8px (200) */
+  width: 100%;
+}
+
+/* ── AIUserMessage ──────────────────────────────────────────────────────── */
+
+/* User message bubble — right-aligned inside AIConversationBlock.
+   Figma: layout_W1YAGG — column, padding: 6px 8px, width: 480px
+   fill_IEWJM8: #F5F5F5 → --sds-color-background-default-secondary
+   stroke_P2M47Q: 1px #D9D9D9 → --sds-color-border-default-default
+   borderRadius: 8px → --sds-size-radius-200 */
+.ai-user-message {
+  background-color: var(--sds-color-background-default-secondary); /* #F5F5F5 */
+  border: var(--sds-size-stroke-border) solid
+    var(--sds-color-border-default-default); /* 1px #D9D9D9 */
+  border-radius: var(--sds-size-radius-200); /* 8px */
+  box-sizing: border-box;
+  max-width: 480px;
+  padding: var(--sds-size-space-150) var(--sds-size-space-200); /* 6px 8px */
+  width: fit-content;
+}
+
+/* Message text — Body Base, #1E1E1E */
+.ai-user-message p {
+  color: var(--sds-color-text-default-default); /* #1E1E1E */
+  margin: 0;
+}
+
+/* ── AIChatResponse ─────────────────────────────────────────────────────── */
+
+/* AI response row: icon (20×20) + body text.
+   Figma: layout_Z35NTK — row, gap: 8px, width: 560px
+   borderRadius: 8px (no background fill) */
+.ai-chat-response {
+  align-items: flex-start;
+  border-radius: var(--sds-size-radius-200); /* 8px */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  gap: var(--sds-size-space-200); /* 8px */
+  max-width: 560px;
+  width: 100%;
+}
+
+/* Icon slot — 20×20 fixed.
+   Figma: layout_1Q991K — fixed 20×20 */
+.ai-chat-response-icon {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  height: 20px;
+  justify-content: center;
+  width: 20px;
+}
+
+.ai-chat-response-icon img,
+.ai-chat-response-icon svg {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+/* Response text — Body Base, #1E1E1E */
+.ai-chat-response p {
+  color: var(--sds-color-text-default-default); /* #1E1E1E */
+  margin: 0;
+}
+
+/* ── AICodeBlock ────────────────────────────────────────────────────────── */
+
+/* Code block with line-number gutter.
+   Figma: layout_S2VBVA — row, fill width
+   stroke_P2M47Q: 1px #D9D9D9 → --sds-color-border-default-default
+   borderRadius: 16px → --sds-size-radius-400 */
+.ai-code-block {
+  border: var(--sds-size-stroke-border) solid
+    var(--sds-color-border-default-default); /* 1px #D9D9D9 */
+  border-radius: var(--sds-size-radius-400); /* 16px */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden; /* clip children to rounded corners */
+  width: 100%;
+}
+
+/* Line-number gutter — right-aligned numbers, right border.
+   Figma: layout_0OMBDJ — column, align-items: flex-end, padding: 16px 8px
+   fill_VGIAWQ: #FFFFFF → --sds-color-background-default-default
+   stroke_OY3MGU: 0px 1px 0px 0px (right border only) */
+.ai-code-block-gutter {
+  background-color: var(--sds-color-background-default-default); /* #FFFFFF */
+  border-right: var(--sds-size-stroke-border) solid
+    var(--sds-color-border-default-default); /* 1px #D9D9D9 */
+  box-sizing: border-box;
+  flex-shrink: 0;
+  padding: var(--sds-size-space-400) var(--sds-size-space-200); /* 16px 8px */
+}
+
+/* Line numbers — Body Code, right-aligned, tertiary color.
+   Figma: fill_QLP4RH: #B3B3B3 → --sds-color-text-default-tertiary */
+.ai-code-block-line-numbers {
+  color: var(--sds-color-text-default-tertiary); /* #B3B3B3 */
+  display: block;
+  font: var(--sds-font-body-code); /* Roboto Mono 400 1rem */
+  line-height: 1.3; /* matches Figma Body Code line-height: 1.3 */
+  margin: 0;
+  padding: 0;
+  text-align: right;
+  white-space: pre;
+}
+
+/* Code content column — fills remaining width.
+   Figma: layout_MIMBM1 — column, padding: 16px 8px, fill
+   fill_IEWJM8: #F5F5F5 → --sds-color-background-default-secondary
+   (Note: Figma shows white for the code area; using default-default) */
+.ai-code-block-content {
+  background-color: var(--sds-color-background-default-default); /* #FFFFFF */
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0; /* allow flex child to shrink below content size */
+  overflow-x: auto;
+  padding: var(--sds-size-space-400) var(--sds-size-space-200); /* 16px 8px */
+}
+
+/* Code text — Body Code, code-gray color.
+   Figma: code-gray: #ABB2BF → closest token: --sds-color-text-default-tertiary */
+.ai-code-block-code {
+  color: var(--sds-color-text-default-tertiary); /* #ABB2BF ≈ #B3B3B3 */
+  display: block;
+  font: var(--sds-font-body-code); /* Roboto Mono 400 1rem */
+  line-height: 1.3; /* matches Figma Body Code line-height: 1.3 */
+  margin: 0;
+  padding: 0;
+  white-space: pre;
+}

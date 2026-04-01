@@ -1,0 +1,184 @@
+/* ============================================================
+   AISidebar — AI chat navigation sidebar
+   Figma: AI Sidebar (node 4317:11295)
+   ============================================================ */
+
+/* Root container
+   320 × 800 px, column layout, space-between to push footer down */
+.ai-sidebar {
+  background-color: var(--sds-color-background-default-secondary); /* #F5F5F5 */
+  border-right: var(--sds-size-stroke-border) solid
+    var(--sds-color-border-default-default); /* 1px #D9D9D9 */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-size-space-400); /* 16px */
+  height: 800px;
+  justify-content: space-between;
+  padding: var(--sds-size-space-400); /* 16px */
+  width: 320px;
+}
+
+/* ── Top content block (header + search + history) ── */
+.ai-sidebar-content {
+  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-size-space-400); /* 16px */
+}
+
+/* ── Header ── */
+.ai-sidebar-header {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  gap: var(--sds-size-space-400); /* 16px */
+}
+
+.ai-sidebar-header .icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* Title: "Flippy chats" — Body Strong */
+.ai-sidebar-title {
+  color: var(--sds-color-text-default-default); /* #1E1E1E */
+  flex: 1;
+  font: var(--sds-font-body-strong); /* Inter 600 16px */
+}
+
+/* ── Search input ── */
+/* Override the RACComboBox container to match Figma pill shape */
+.ai-sidebar-search {
+  align-items: center;
+  background-color: var(--sds-color-background-default-default); /* #FFFFFF */
+  border: var(--sds-size-stroke-border) solid
+    var(--sds-color-border-default-default); /* 1px #D9D9D9 */
+  border-radius: var(--sds-size-radius-full); /* 9999px */
+  display: flex;
+  flex-direction: row;
+  gap: var(--sds-size-space-200); /* 8px */
+  padding: var(--sds-size-space-300) var(--sds-size-space-400); /* 12px 16px */
+  width: 100%;
+}
+
+/* Override the inner input element */
+.ai-sidebar-search .search-input {
+  background: transparent;
+  border: none;
+  color: var(--sds-color-text-default-default);
+  flex: 1;
+  font: var(--sds-font-single-line-body-base); /* Inter 400 16px, line-height 1 */
+  min-width: 0;
+  outline: none;
+  padding: 0;
+  width: 100%;
+}
+
+/* Placeholder color */
+.ai-sidebar-search .search-input::placeholder {
+  color: var(--sds-color-text-default-tertiary); /* #B3B3B3 */
+}
+
+/* Search icon wrapper — 16×16 */
+.ai-sidebar-search .search-icon {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  height: 24px;
+  justify-content: center;
+  width: 24px;
+}
+
+
+/* ── Chat history ── */
+.ai-sidebar-history {
+  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-size-space-200); /* 8px */
+}
+
+/* "Chats" section label */
+.ai-sidebar-history-label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-size-space-200); /* 10px in Figma, closest token is 200 */
+}
+
+.ai-sidebar-history-label small {
+  color: var(--sds-color-text-default-secondary); /* #757575 */
+  font: var(--sds-font-body-small-strong); /* Inter 600 14px */
+}
+
+/* Chat items list */
+.ai-sidebar-history-list {
+  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-size-space-200); /* 8px */
+}
+
+/* Individual chat item button */
+.ai-sidebar-chat-item {
+  align-items: center;
+  appearance: none;
+  background-color: transparent;
+  border: none;
+  border-radius: var(--sds-size-radius-200); /* 8px */
+  color: var(--sds-color-text-default-default); /* #1E1E1E — ensure text inherits correctly */
+  cursor: pointer;
+  display: flex;
+  flex-direction: row;
+  gap: var(--sds-size-space-400); /* 16px */
+  padding: var(--sds-size-space-100) var(--sds-size-space-150); /* 4px 6px */
+  text-align: left;
+  transition: background-color 0.1s ease;
+  width: 100%;
+}
+
+.ai-sidebar-chat-item:hover {
+  background-color: var(
+    --sds-color-background-default-default-hover
+  ); /* #F5F5F5 */
+}
+
+/* Selected / active chat item */
+.ai-sidebar-chat-item--selected {
+  background-color: var(
+    --sds-color-background-default-default
+  ); /* #FFFFFF */
+}
+
+.ai-sidebar-chat-item--selected:hover {
+  background-color: var(--sds-color-background-default-default);
+}
+
+/* Chat item text */
+.ai-sidebar-chat-item p,
+.ai-sidebar-chat-item span {
+  color: var(--sds-color-text-default-default); /* #1E1E1E */
+  font: var(--sds-font-body-base); /* Inter 400 16px */
+  margin: 0;
+}
+
+/* ── Footer ── */
+.ai-sidebar-footer {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  gap: var(--sds-size-space-400); /* 16px */
+}
+
+/* Avatar: 24×24 (small = --sds-size-icon-small = 1.5rem = 24px) */
+.ai-sidebar-footer-avatar {
+  flex-shrink: 0;
+}
+
+/* Footer email text */
+.ai-sidebar-footer p,
+.ai-sidebar-footer span {
+  color: var(--sds-color-text-default-default); /* #1E1E1E */
+  font: var(--sds-font-body-base); /* Inter 400 16px */
+  margin: 0;
+}

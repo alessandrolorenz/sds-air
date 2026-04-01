@@ -1,4 +1,6 @@
 export * from "./Accordion/Accordion";
+export * from "./AIChat/AIChat";
+export * from "./AISidebar/AISidebar";
 export * from "./Avatar/Avatar";
 export * from "./Button/Button";
 export * from "./Checkbox/Checkbox";

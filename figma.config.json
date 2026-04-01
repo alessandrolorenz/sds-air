@@ -21,6 +21,11 @@
       "utils": ["src/ui/utils"]
     },
     "documentUrlSubstitutions": {
+      "<FIGMA_AI_CONVERSATION>": "https://figma.com/design/Bd8jkoiKWDlWyHU61tUugI?node-id=4317:10976",
+      "<FIGMA_AI_USER_MESSAGE>": "https://figma.com/design/Bd8jkoiKWDlWyHU61tUugI?node-id=4317:10907",
+      "<FIGMA_AI_CHAT_RESPONSE>": "https://figma.com/design/Bd8jkoiKWDlWyHU61tUugI?node-id=4317:10912",
+      "<FIGMA_AI_CODE_BLOCK>": "https://figma.com/design/Bd8jkoiKWDlWyHU61tUugI?node-id=4317:355",
+      "<FIGMA_AI_SIDEBAR>": "https://figma.com/design/Bd8jkoiKWDlWyHU61tUugI?node-id=4317:11295",
       "<FIGMA_ICONS_BASE>": "https://figma.com/design/Bd8jkoiKWDlWyHU61tUugI",
       "<FIGMA_ACCORDION_ACCORDION_ITEM>": "https://figma.com/design/Bd8jkoiKWDlWyHU61tUugI?node-id=7753-4634",
       "<FIGMA_ACCORDION_ACCORDION>": "https://figma.com/design/Bd8jkoiKWDlWyHU61tUugI?node-id=7753-4779",
