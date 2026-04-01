@@ -1,134 +1,54 @@
 import { useChat } from "@ai-sdk/react";
 import { ChatInput, VoiceSettings } from "compositions";
-import { IconMic, IconMicOff, IconTrash, IconVolume2, IconVolumeX } from "icons";
+import { IconMic, IconMicOff, IconVolume2, IconVolumeX } from "icons";
 import { placeholder } from "images";
 import {
   AIChatResponse,
   AICodeBlock,
   AIConversation,
   AIConversationBlock,
+  AISidebar,
   AIUserMessage,
-  Avatar,
-  Button,
   IconButton,
   Notification,
   Text,
-  TextStrong,
 } from "primitives";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useChatPersistence, useChatVoice, type PersistedMessage } from "hooks";
+import { useChatVoice, type PersistedMessage } from "hooks";
 import "./chatpage.css";
+
+// ── Constants ────────────────────────────────────────────────────────────────
+
+const SESSIONS_KEY = "chatSessions";
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
 /**
- * Chat history item for the sidebar.
- * In a real app this would come from a database or context.
+ * A persisted chat session.
+ * Each session owns its own message history stored in localStorage.
  */
 type ChatSession = {
   id: string;
+  /** Derived from the first user message; defaults to "New chat". */
   title: string;
+  messages: PersistedMessage[];
 };
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-/** Derive a sidebar title from the first user message */
+/** Derive a sidebar title from the first user message (max 40 chars). */
 function deriveTitle(content: string): string {
   return content.length > 40 ? content.slice(0, 40) + "…" : content;
 }
 
-// ── ChatSidebar sub-component ─────────────────────────────────────────────────
-
-type ChatSidebarProps = {
-  sessions: ChatSession[];
-  activeSessionId: string;
-  onSessionSelect: (id: string) => void;
-  onNewChat: () => void;
-};
-
-/**
- * ChatSidebar
- *
- * Renders the left-hand navigation panel: title, new-chat action, session
- * history list, and a footer with the current user's avatar and email.
- *
- * Extracted from ChatPage for readability and future reuse.
- * Uses the underlying sidebar structure directly (instead of the AISidebar
- * primitive) so it can fill 100vh rather than the component's fixed 800px.
- */
-function ChatSidebar({
-  sessions,
-  activeSessionId,
-  onSessionSelect,
-  onNewChat,
-}: ChatSidebarProps) {
-  return (
-    <aside className="ai-sidebar">
-      <div className="ai-sidebar-content">
-        <div className="ai-sidebar-header">
-          <TextStrong elementType="span" className="ai-sidebar-title">
-            AI Chatbot
-          </TextStrong>
-          <IconButton
-            aria-label="New chat"
-            variant="subtle"
-            size="medium"
-            onPress={onNewChat}
-          >
-            <IconTrash size="16" />
-          </IconButton>
-        </div>
-
-        <div className="ai-sidebar-history">
-          <div className="ai-sidebar-history-label">
-            <Text elementType="span" lineHeight="body">
-              Chats
-            </Text>
-          </div>
-          <div className="ai-sidebar-history-list">
-            {sessions.length === 0 ? (
-              <Text elementType="p" lineHeight="body">
-                No chats yet
-              </Text>
-            ) : (
-              sessions.map((session) => {
-                const isActive = session.id === activeSessionId;
-                return (
-                  <button
-                    key={session.id}
-                    type="button"
-                    className={`ai-sidebar-chat-item${
-                      isActive ? " ai-sidebar-chat-item--selected" : ""
-                    }`}
-                    onClick={() => onSessionSelect(session.id)}
-                    aria-current={isActive ? "page" : undefined}
-                  >
-                    <Text elementType="span" lineHeight="body">
-                      {session.title}
-                    </Text>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="ai-sidebar-footer">
-        {/* Avatar replaces the raw <img> to leverage SDS-AIR token-based
-            sizing and shape handling instead of inline styles. */}
-        <Avatar
-          src={placeholder}
-          alt="User avatar"
-          size="small"
-          className="ai-sidebar-footer-avatar"
-        />
-        <Text elementType="span" lineHeight="body">
-          user@example.com
-        </Text>
-      </div>
-    </aside>
-  );
+/** Load sessions from localStorage, returning [] on any error. */
+function loadSessions(): ChatSession[] {
+  try {
+    const raw = localStorage.getItem(SESSIONS_KEY);
+    return raw ? (JSON.parse(raw) as ChatSession[]) : [];
+  } catch {
+    return [];
+  }
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -140,13 +60,13 @@ function ChatSidebar({
  * Migrated from ai-chatbot-vercel/app/page.tsx.
  *
  * Architecture:
- *   - useChat()           → streaming AI SDK state
- *   - useChatPersistence  → localStorage save/load
- *   - useChatVoice        → SpeechRecognition + SpeechSynthesis
- *   - AISidebar           → chat history navigation
- *   - AIConversation      → message thread display
- *   - ChatInput           → text + voice input
- *   - VoiceSettings       → TTS configuration dialog
+ *   - useChat()      → streaming AI SDK state
+ *   - sessions state → multi-session localStorage persistence
+ *   - useChatVoice   → SpeechRecognition + SpeechSynthesis
+ *   - AISidebar      → session list + slide-out settings menu
+ *   - AIConversation → message thread display
+ *   - ChatInput      → text + voice input
+ *   - VoiceSettings  → TTS config (rendered inside sidebar settings panel)
  */
 export function ChatPage() {
   // ── AI SDK state ────────────────────────────────────────────────────────
@@ -164,15 +84,20 @@ export function ChatPage() {
     api: import.meta.env.VITE_CHAT_API_URL ?? "/api/chat",
   });
 
-  // ── Local input state (controlled by ChatInput) ─────────────────────────
+  // ── Local input state ────────────────────────────────────────────────────
   const [inputValue, setInputValue] = useState("");
 
-  // ── Chat sessions (sidebar history) ─────────────────────────────────────
-  const [sessions, setSessions] = useState<ChatSession[]>([]);
-  const [activeSessionId, setActiveSessionId] = useState<string>("");
+  // ── Multi-session state ──────────────────────────────────────────────────
+  const [sessions, setSessions] = useState<ChatSession[]>(loadSessions);
 
-  // ── Persistence ──────────────────────────────────────────────────────────
-  const { clearHistory } = useChatPersistence({ messages, setMessages });
+  /**
+   * ID of the currently active session.
+   * Empty string means no session is selected (fresh start).
+   */
+  const [activeSessionId, setActiveSessionId] = useState<string>(() => {
+    const saved = loadSessions();
+    return saved.length > 0 ? saved[saved.length - 1].id : "";
+  });
 
   // ── Voice ────────────────────────────────────────────────────────────────
   const {
@@ -193,78 +118,114 @@ export function ChatPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // ── Sidebar session list — derived from messages ─────────────────────────
+  // ── Restore active session on mount ─────────────────────────────────────
   useEffect(() => {
-    const firstUser = messages.find((m: PersistedMessage) => m.role === "user");
-    if (firstUser) {
-      const title = deriveTitle(
-        typeof firstUser.content === "string" ? firstUser.content : "",
-      );
-      setSessions([{ id: "1", title }]);
-      setActiveSessionId("1");
-    } else {
-      setSessions([]);
-      setActiveSessionId("");
+    if (!activeSessionId) return;
+    const session = loadSessions().find((s) => s.id === activeSessionId);
+    if (session?.messages.length) {
+      setMessages(session.messages);
     }
-  }, [messages]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // mount only — setMessages is stable
+
+  // ── Persist sessions to localStorage whenever they change ────────────────
+  useEffect(() => {
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
+  }, [sessions]);
+
+  // ── Sync messages → active session (title + history) ────────────────────
+  useEffect(() => {
+    if (messages.length === 0) return;
+
+    if (!activeSessionId) {
+      // Auto-create a session when the first message arrives
+      const id = crypto.randomUUID();
+      const firstUser = messages.find((m) => m.role === "user");
+      const title = firstUser
+        ? deriveTitle(
+            typeof firstUser.content === "string" ? firstUser.content : "New chat",
+          )
+        : "New chat";
+      setSessions((prev) => [
+        ...prev,
+        { id, title, messages: messages as PersistedMessage[] },
+      ]);
+      setActiveSessionId(id);
+    } else {
+      setSessions((prev) =>
+        prev.map((s) => {
+          if (s.id !== activeSessionId) return s;
+          const firstUser = messages.find((m) => m.role === "user");
+          const title = firstUser
+            ? deriveTitle(
+                typeof firstUser.content === "string"
+                  ? firstUser.content
+                  : s.title,
+              )
+            : s.title;
+          return { ...s, title, messages: messages as PersistedMessage[] };
+        }),
+      );
+    }
+  }, [messages, activeSessionId]);
 
   // ── Submit handler ───────────────────────────────────────────────────────
   const handleSubmit = useCallback(async () => {
     const text = inputValue.trim();
     if (!text || isLoading) return;
-
-    // Stop mic if active before sending
     if (isListening) stopListening();
-
     setInputValue("");
     await append({ role: "user", content: text });
   }, [inputValue, isLoading, isListening, stopListening, append]);
 
-  // ── Clear / new chat ─────────────────────────────────────────────────────
-  const handleClearChat = useCallback(() => {
-    clearHistory();
-    setInputValue("");
-    setSessions([]);
-    setActiveSessionId("");
-  }, [clearHistory]);
-
-  /**
-   * handleNewChat is kept separate from handleClearChat so future
-   * implementations can diverge (e.g. create a new session without
-   * destroying history).
-   */
+  // ── New chat ─────────────────────────────────────────────────────────────
   const handleNewChat = useCallback(() => {
-    handleClearChat();
-  }, [handleClearChat]);
+    const id = crypto.randomUUID();
+    setSessions((prev) => [...prev, { id, title: "New chat", messages: [] }]);
+    setMessages([]);
+    setActiveSessionId(id);
+    setInputValue("");
+  }, [setMessages]);
+
+  // ── Switch session ───────────────────────────────────────────────────────
+  const handleSessionSelect = useCallback(
+    (id: string) => {
+      if (id === activeSessionId) return;
+      const session = sessions.find((s) => s.id === id);
+      if (!session) return;
+      setMessages(session.messages);
+      setActiveSessionId(id);
+      setInputValue("");
+    },
+    [sessions, activeSessionId, setMessages],
+  );
 
   // ── Render ───────────────────────────────────────────────────────────────
   return (
     <div className="chat-page">
       {/* ── Sidebar ─────────────────────────────────────────────────────── */}
-      <ChatSidebar
-        sessions={sessions}
-        activeSessionId={activeSessionId}
-        onSessionSelect={setActiveSessionId}
+      {/*
+        AISidebar has a fixed height: 800px in its own CSS.
+        chatpage.css overrides .chat-page .ai-sidebar { height: 100vh }.
+        The settingsContent prop renders VoiceSettings inside the
+        slide-out panel opened by the hamburger button.
+      */}
+      <AISidebar
+        title="AI Chatbot"
+        userEmail="user@example.com"
+        userAvatarSrc={placeholder}
+        chatItems={sessions.map((s) => ({
+          id: s.id,
+          title: s.title,
+          isSelected: s.id === activeSessionId,
+        }))}
         onNewChat={handleNewChat}
+        onChatSelect={handleSessionSelect}
+        settingsContent={synthesisSupported ? <VoiceSettings /> : undefined}
       />
 
       {/* ── Main chat area ───────────────────────────────────────────────── */}
       <main className="chat-main">
-        {/* Header */}
-        <header className="chat-header">
-          <h1 className="chat-header-title">AI Chat with Voice</h1>
-          <div className="chat-header-actions">
-            {synthesisSupported && <VoiceSettings />}
-            <Button
-              variant="neutral"
-              size="small"
-              onPress={handleClearChat}
-            >
-              Clear Chat
-            </Button>
-          </div>
-        </header>
-
         {/* Message list */}
         <div className="chat-messages">
           {messages.length === 0 ? (
@@ -285,9 +246,7 @@ export function ChatPage() {
                 if (message.role === "assistant") {
                   const content = message.content as string;
                   // Detect fenced code blocks and render AICodeBlock
-                  const codeMatch = content.match(
-                    /```(\w+)?\n([\s\S]*?)```/,
-                  );
+                  const codeMatch = content.match(/```(\w+)?\n([\s\S]*?)```/);
 
                   return (
                     <div key={message.id} className="chat-response-wrapper">

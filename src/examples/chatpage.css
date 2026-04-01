@@ -24,39 +24,12 @@
 /* ── Main content area ──────────────────────────────────────────────────── */
 
 .chat-main {
-  background-color: var(--sds-color-background-default-default); /* #FFFFFF */
+  background-color: var(--sds-color-background-default-secondary); /* #F5F5F5 */
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
-}
-
-/* ── Chat header ────────────────────────────────────────────────────────── */
-
-.chat-header {
-  align-items: center;
-  border-bottom: var(--sds-size-stroke-border) solid
-    var(--sds-color-border-default-default); /* 1px #D9D9D9 */
-  display: flex;
-  flex-direction: row;
-  flex-shrink: 0;
-  gap: var(--sds-size-space-400); /* 16px */
-  justify-content: space-between;
-  padding: var(--sds-size-space-400) var(--sds-size-space-600); /* 16px 24px */
-}
-
-.chat-header-title {
-  color: var(--sds-color-text-default-default); /* #1E1E1E */
-  font: var(--sds-font-body-strong); /* Inter 600 16px */
-  margin: 0;
-}
-
-.chat-header-actions {
-  align-items: center;
-  display: flex;
-  flex-direction: row;
-  gap: var(--sds-size-space-200); /* 8px */
 }
 
 /* ── Message list ───────────────────────────────────────────────────────── */
@@ -130,17 +103,6 @@
   position: absolute;
   right: 0;
   top: 0;
-}
-
-/* ── Sidebar footer avatar ──────────────────────────────────────────────── */
-
-/* Size the Avatar primitive used in the sidebar footer.
-   The Avatar "small" size token maps to 24px, matching the original
-   inline style that was removed from ChatPage.tsx. */
-.ai-sidebar-footer-avatar {
-  flex-shrink: 0;
-  height: var(--sds-size-icon-small, 24px);
-  width: var(--sds-size-icon-small, 24px);
 }
 
 /* ── Input footer ───────────────────────────────────────────────────────── */

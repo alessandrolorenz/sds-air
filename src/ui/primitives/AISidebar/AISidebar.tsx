@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { IconMenu, IconPlusCircle } from "icons";
+import { IconMenu, IconPlusCircle, IconX } from "icons";
 import {
   Avatar,
   IconButton,
@@ -8,7 +8,7 @@ import {
   TextSmallStrong,
   TextStrong,
 } from "primitives";
-import { ComponentPropsWithoutRef } from "react";
+import { ComponentPropsWithoutRef, useState } from "react";
 import "./aisidebar.css";
 
 /** Represents a single chat history item in the sidebar */
@@ -38,6 +38,12 @@ export type AISidebarProps = ComponentPropsWithoutRef<"div"> & {
   onChatSelect?: (id: string) => void;
   /** Called when the search input value changes */
   onSearch?: (query: string) => void;
+  /**
+   * Content rendered inside the slide-out settings panel.
+   * When provided, the hamburger button opens the panel.
+   * Omit to hide the panel entirely.
+   */
+  settingsContent?: React.ReactNode;
 };
 
 /**
@@ -45,6 +51,9 @@ export type AISidebarProps = ComponentPropsWithoutRef<"div"> & {
  *
  * It displays a header with a title and action buttons, a search input,
  * a list of chat history items, and a user profile footer.
+ *
+ * When `settingsContent` is provided, the hamburger button opens a
+ * slide-out settings panel over the sidebar content.
  *
  * @example
  * ```tsx
@@ -57,6 +66,7 @@ export type AISidebarProps = ComponentPropsWithoutRef<"div"> & {
  *   ]}
  *   onNewChat={() => console.log("New chat")}
  *   onChatSelect={(id) => console.log("Selected:", id)}
+ *   settingsContent={<VoiceSettings />}
  * />
  * ```
  */
@@ -70,8 +80,18 @@ export function AISidebar({
   onMenuToggle,
   onChatSelect,
   onSearch,
+  settingsContent,
   ...props
 }: AISidebarProps) {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const handleMenuToggle = () => {
+    setIsMenuOpen((prev) => !prev);
+    onMenuToggle?.();
+  };
+
+  const handleMenuClose = () => setIsMenuOpen(false);
+
   return (
     <div className={clsx("ai-sidebar", className)} {...props}>
       {/* Top content block */}
@@ -82,7 +102,7 @@ export function AISidebar({
             aria-label="Toggle menu"
             variant="subtle"
             size="medium"
-            onPress={onMenuToggle}
+            onPress={handleMenuToggle}
           >
             <IconMenu size="24"/>
           </IconButton>
@@ -122,7 +142,7 @@ export function AISidebar({
                   item.isSelected && "ai-sidebar-chat-item--selected",
                 )}
                 onClick={() => onChatSelect?.(item.id)}
-                aria-current={item.isSelected ? "true" : undefined}
+                aria-current={item.isSelected ? "page" : undefined}
               >
                 <Text elementType="span" lineHeight="body">
                   {item.title}
@@ -145,6 +165,34 @@ export function AISidebar({
           {userEmail}
         </Text>
       </div>
+
+      {/* Slide-out settings panel — only rendered when settingsContent is provided */}
+      {settingsContent && (
+        <div
+          className={clsx(
+            "ai-sidebar-menu",
+            isMenuOpen && "ai-sidebar-menu--open",
+          )}
+          aria-hidden={!isMenuOpen}
+          role="region"
+          aria-label="Settings"
+        >
+          <div className="ai-sidebar-menu-header">
+            <TextStrong elementType="span">Settings</TextStrong>
+            <IconButton
+              aria-label="Close settings"
+              variant="subtle"
+              size="medium"
+              onPress={handleMenuClose}
+            >
+              <IconX size="24" />
+            </IconButton>
+          </div>
+          <div className="ai-sidebar-menu-content">
+            {settingsContent}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

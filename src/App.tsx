@@ -16,7 +16,7 @@ import { WelcomeHero } from "./examples/WelcomeHero";
  * In a real app you would use a router (e.g. React Router) to navigate
  * between the chat page and the rest of the application.
  */
-const SHOW_CHAT = true;
+const SHOW_CHAT = false;
 
 function App() {
   if (SHOW_CHAT) {
