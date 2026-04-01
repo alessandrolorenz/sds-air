@@ -1,0 +1,37 @@
+/* ============================================================
+   VoiceSettings — dialog form for speech synthesis settings
+   ============================================================ */
+
+/* Form container inside the dialog body */
+.voice-settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-size-space-600); /* 24px */
+}
+
+/* Each field row */
+.voice-settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sds-size-space-200); /* 8px */
+}
+
+/* Slider range labels (Slow / Normal / Fast, etc.) */
+.voice-settings-slider-labels {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.voice-settings-slider-labels span {
+  color: var(--sds-color-text-default-tertiary); /* #B3B3B3 */
+  font: var(--sds-font-body-small); /* Inter 400 14px */
+}
+
+/* Save & Test button row */
+.voice-settings-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  padding-top: var(--sds-size-space-200); /* 8px */
+}

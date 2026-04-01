@@ -1,0 +1,183 @@
+/* ============================================================
+   ChatPage — full-page AI chat layout
+   ============================================================ */
+
+/* ── Page shell ─────────────────────────────────────────────────────────── */
+
+.chat-page {
+  display: flex;
+  flex-direction: row;
+  height: 100vh;
+  overflow: hidden;
+  width: 100%;
+}
+
+/* ── Sidebar ────────────────────────────────────────────────────────────── */
+
+/* The AISidebar component has a fixed width of 320px and height of 800px.
+   We override height to fill the viewport. */
+.chat-page .ai-sidebar {
+  flex-shrink: 0;
+  height: 100vh;
+}
+
+/* ── Main content area ──────────────────────────────────────────────────── */
+
+.chat-main {
+  background-color: var(--sds-color-background-default-default); /* #FFFFFF */
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* ── Chat header ────────────────────────────────────────────────────────── */
+
+.chat-header {
+  align-items: center;
+  border-bottom: var(--sds-size-stroke-border) solid
+    var(--sds-color-border-default-default); /* 1px #D9D9D9 */
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  gap: var(--sds-size-space-400); /* 16px */
+  justify-content: space-between;
+  padding: var(--sds-size-space-400) var(--sds-size-space-600); /* 16px 24px */
+}
+
+.chat-header-title {
+  color: var(--sds-color-text-default-default); /* #1E1E1E */
+  font: var(--sds-font-body-strong); /* Inter 600 16px */
+  margin: 0;
+}
+
+.chat-header-actions {
+  align-items: center;
+  display: flex;
+  flex-direction: row;
+  gap: var(--sds-size-space-200); /* 8px */
+}
+
+/* ── Message list ───────────────────────────────────────────────────────── */
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--sds-size-space-600); /* 24px */
+}
+
+/* Center the AIConversation within the scrollable area */
+.chat-messages .ai-conversation {
+  margin: 0 auto;
+}
+
+/* Empty state */
+.chat-empty-state {
+  align-items: center;
+  color: var(--sds-color-text-default-tertiary); /* #B3B3B3 */
+  display: flex;
+  font: var(--sds-font-body-base); /* Inter 400 16px */
+  height: 100%;
+  justify-content: center;
+}
+
+/* ── Streaming / loading indicator ─────────────────────────────────────── */
+
+/* Animated ellipsis shown while isLoading is true */
+.chat-loading-dots {
+  display: inline-flex;
+  gap: var(--sds-size-space-100); /* 4px */
+}
+
+.chat-loading-dot {
+  animation: chat-dot-pulse 1.4s ease-in-out infinite;
+  background-color: var(--sds-color-text-default-tertiary);
+  border-radius: var(--sds-size-radius-full);
+  height: 6px;
+  width: 6px;
+}
+
+.chat-loading-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.chat-loading-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes chat-dot-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ── TTS speaker button on assistant messages ───────────────────────────── */
+
+/* Wrapper that overlays the speak button on the AIChatResponse */
+.chat-response-wrapper {
+  position: relative;
+}
+
+.chat-response-speak {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+
+/* ── Sidebar footer avatar ──────────────────────────────────────────────── */
+
+/* Size the Avatar primitive used in the sidebar footer.
+   The Avatar "small" size token maps to 24px, matching the original
+   inline style that was removed from ChatPage.tsx. */
+.ai-sidebar-footer-avatar {
+  flex-shrink: 0;
+  height: var(--sds-size-icon-small, 24px);
+  width: var(--sds-size-icon-small, 24px);
+}
+
+/* ── Input footer ───────────────────────────────────────────────────────── */
+
+.chat-footer {
+  border-top: var(--sds-size-stroke-border) solid
+    var(--sds-color-border-default-default); /* 1px #D9D9D9 */
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--sds-size-space-300); /* 12px */
+  padding: var(--sds-size-space-400) var(--sds-size-space-600); /* 16px 24px */
+}
+
+/* Make ChatInput fill the footer width */
+.chat-footer .chat-input {
+  width: 100%;
+}
+
+/* Error notification */
+.chat-error {
+  flex-shrink: 0;
+}
+
+/* ── Mic listening status bar ───────────────────────────────────────────── */
+
+/* Replaces the inline style object on the mic indicator <div>. */
+.chat-mic-status {
+  align-items: center;
+  display: flex;
+  gap: var(--sds-size-space-200); /* 8px */
+}
+
+/* ── Responsive: hide sidebar on narrow viewports ───────────────────────── */
+
+@media (max-width: 768px) {
+  .chat-page .ai-sidebar {
+    display: none;
+  }
+}
